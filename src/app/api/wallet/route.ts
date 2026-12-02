@@ -12,5 +12,6 @@ export async function GET() {
   const [stats] = await db`SELECT COUNT(*) FILTER (WHERE status='approved')::int AS completed,
     COUNT(*) FILTER (WHERE status='pending')::int AS pending
     FROM public.task_submissions WHERE user_id = ${user.id}::uuid`;
-  return NextResponse.json({ summary, stats, transactions, currency: "INR", mode: "demo_credits", cashWithdrawalsEnabled: false });
+  const [taskSummary] = await db`SELECT COUNT(*) FILTER (WHERE status='active')::int AS active FROM public.tasks`;
+  return NextResponse.json({ summary, stats, transactions, activeTasks: Number(taskSummary?.active ?? 0), currency: "INR", mode: "demo_credits", cashWithdrawalsEnabled: false });
 }
