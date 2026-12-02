@@ -23,7 +23,31 @@ export default function Home() {
   const [mobile, setMobile] = useState(false);
   const [notice, setNotice] = useState("");
   const [walletBalance, setWalletBalance] = useState(0);
-  useEffect(() => { let active = true; fetch("/api/wallet", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(data => { if (active && data) setWalletBalance(Number(data.summary?.balance) || 0); }).catch(() => {}); return () => { active = false; }; }, []);
+  const [completedTasks, setCompletedTasks] = useState(0);
+  const [activeTaskCount, setActiveTaskCount] = useState(0);
+  const [recentTransactions, setRecentTransactions] = useState<Array<{id:string;entry_type:string;amount:number;note:string|null;created_at:string}>>([]);
+  useEffect(() => {
+    let active = true;
+    const refreshWallet = async () => {
+      try {
+        const response = await fetch("/api/wallet", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!active) return;
+        setWalletBalance(Number(data.summary?.balance) || 0);
+        setCompletedTasks(Number(data.stats?.completed) || 0);
+        setActiveTaskCount(Number(data.activeTasks) || 0);
+        setRecentTransactions(Array.isArray(data.transactions) ? data.transactions.slice(0, 3) : []);
+      } catch { /* Keep the last successfully loaded dashboard state. */ }
+    };
+    void refreshWallet();
+    const interval = window.setInterval(refreshWallet, 15000);
+    const onFocus = () => { void refreshWallet(); };
+    const onVisibility = () => { if (document.visibilityState === "visible") void refreshWallet(); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { active = false; window.clearInterval(interval); window.removeEventListener("focus", onFocus); document.removeEventListener("visibilitychange", onVisibility); };
+  }, []);
   return (
     <main className="min-h-screen flex bg-[#090d16] text-slate-100">
       <aside className={`fixed z-30 inset-y-0 left-0 w-64 bg-[#0d1320] border-r border-slate-800/80 p-5 flex flex-col transition-transform lg:translate-x-0 ${mobile ? "translate-x-0" : "-translate-x-full"} lg:static lg:flex`}>
@@ -62,23 +86,23 @@ export default function Home() {
           </div>
           {notice && <div className="mb-5 rounded-xl border border-violet-500/20 bg-violet-500/10 p-3 text-sm text-violet-200 flex justify-between">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={16}/></button></div>}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-7">
-            <Stat label="Reward credits" value="₹0.00" icon={Wallet} hint="Demo balance · Not cash" />
-            <Stat label="Tasks completed" value="0" icon={CheckCircle2} hint="Your approved tasks" />
-            <Stat label="Available tasks" value={walletBalance > 0 ? "4" : "Locked"} icon={ClipboardList} hint={walletBalance > 0 ? "Demo task catalogue" : "Credits required to unlock"} />
+            <Stat label="Reward credits" value={"₹" + walletBalance.toFixed(2)} icon={Wallet} hint="Demo balance · Not cash" />
+            <Stat label="Tasks completed" value={String(completedTasks)} icon={CheckCircle2} hint="Your approved tasks" />
+            <Stat label="Available tasks" value={walletBalance > 0 ? String(activeTaskCount) : "Locked"} icon={ClipboardList} hint={walletBalance > 0 ? "Active demo task catalogue" : "Credits required to unlock"} />
             <Stat label="People invited" value="—" icon={Gift} hint="View your referral space" />
           </div>
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-9">
             <div className="xl:col-span-2 rounded-2xl border border-violet-400/15 bg-gradient-to-br from-[#17172b] via-[#121827] to-[#101725] p-6 md:p-8 relative overflow-hidden">
               <div className="absolute -right-12 -top-16 w-64 h-64 rounded-full bg-violet-500/10 blur-3xl"/>
               <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-5">
-                <div><p className="text-sm text-slate-400">Your reward credits</p><h2 className="text-4xl md:text-5xl font-semibold mt-3 tracking-tight">₹0.00</h2><p className="text-xs text-slate-500 mt-3">Preview balance · No cash value or withdrawals</p></div>
+                <div><p className="text-sm text-slate-400">Your reward credits</p><h2 className="text-4xl md:text-5xl font-semibold mt-3 tracking-tight">₹{walletBalance.toFixed(2)}</h2><p className="text-xs text-slate-500 mt-3">Preview balance · No cash value or withdrawals</p></div>
                 <div className="w-14 h-14 rounded-2xl border border-violet-300/15 bg-violet-400/10 text-violet-200 flex items-center justify-center"><Wallet size={25}/></div>
               </div>
               <div className="relative flex flex-wrap gap-3 mt-7"><Link href="/wallet" className="ui-button ui-button-primary">Wallet details <ArrowUpRight size={15}/></Link><Link href="/profile" className="ui-button ui-button-secondary">View activity</Link></div>
             </div>
             <div className="glass rounded-2xl p-6">
               <div className="flex justify-between items-center"><h3 className="font-medium">Recent activity</h3><Clock size={18} className="text-slate-500"/></div>
-              <div className="flex flex-col items-center text-center py-8"><div className="w-12 h-12 rounded-2xl bg-slate-800/80 flex items-center justify-center mb-3"><TrendingUp className="text-slate-500"/></div><p className="text-sm text-slate-400">Nothing to show yet</p><p className="text-xs text-slate-600 mt-1">Your task activity will appear here.</p></div>
+              {recentTransactions.length > 0 ? <div className="mt-5 space-y-3">{recentTransactions.map(item => <div key={item.id} className="flex items-center justify-between gap-3 border-t border-slate-800 pt-3"><div className="min-w-0"><p className="text-sm text-slate-300 capitalize">{item.entry_type.replaceAll("_", " ")}</p><p className="truncate text-xs text-slate-500 mt-1">{item.note || "Wallet activity"} · {new Date(item.created_at).toLocaleString()}</p></div><span className={"shrink-0 text-sm font-semibold tabular-nums " + (Number(item.amount) >= 0 ? "text-emerald-300" : "text-rose-300")}>{Number(item.amount) >= 0 ? "+" : ""}₹{Number(item.amount).toFixed(2)}</span></div>)}</div> : <div className="flex flex-col items-center text-center py-8"><div className="w-12 h-12 rounded-2xl bg-slate-800/80 flex items-center justify-center mb-3"><TrendingUp className="text-slate-500"/></div><p className="text-sm text-slate-400">Nothing to show yet</p><p className="text-xs text-slate-600 mt-1">Your task activity will appear here.</p></div>}
             </div>
           </div>
           <div className="flex items-end justify-between mb-4"><div><p className="text-xs uppercase tracking-[.16em] text-slate-500 mb-2">Handpicked for you</p><h3 className="text-xl font-semibold">Explore tasks</h3><p className="text-sm text-slate-500 mt-1">A quick look at the task catalogue.</p></div><Link href="/tasks" className="text-sm text-violet-300 hover:text-violet-200">View all <ChevronRight size={15} className="inline"/></Link></div>
