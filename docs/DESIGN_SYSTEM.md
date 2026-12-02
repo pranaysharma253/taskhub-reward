@@ -170,3 +170,7 @@ Before merging UI changes:
 - Use `.ui-button` with exactly one semantic variant for all action links and buttons: primary, secondary, ghost or danger.
 - Use `.ui-icon-button` for icon-only actions and provide an accessible label.
 - Do not create page-specific button padding, height, radius or font-weight values. The shared CSS tokens own geometry.
+
+
+## React effect lint rule
+- For initial data loading, start the asynchronous request inside the effect and update component state from the request's promise callbacks after checking cancellation. Do not call a helper that synchronously sets loading/error state directly from the effect body.
