@@ -55,3 +55,20 @@ CREATE INDEX IF NOT EXISTS idx_submissions_user_status ON public.task_submission
 CREATE INDEX IF NOT EXISTS idx_ledger_user_created ON public.reward_ledger(user_id,created_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_ledger_referral_per_invitee ON public.reward_ledger(source_referred_user_id) WHERE entry_type = 'referral_reward';
 CREATE INDEX IF NOT EXISTS idx_profiles_referred_by ON public.user_profiles(referred_by);
+
+
+-- Append-only administrator activity history used by the admin workspace.
+CREATE TABLE IF NOT EXISTS public.admin_audit_log (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor_user_id uuid REFERENCES neon_auth."user"(id) ON DELETE SET NULL,
+  action text NOT NULL,
+  entity_type text NOT NULL,
+  entity_id uuid,
+  metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_admin_audit_log_created_at
+  ON public.admin_audit_log(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_admin_audit_log_action_created
+  ON public.admin_audit_log(action, created_at DESC);
