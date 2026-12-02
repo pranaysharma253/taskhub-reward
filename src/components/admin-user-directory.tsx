@@ -14,6 +14,7 @@ type AdminUser = {
 };
 type UserDetails = {
   user: AdminUser;
+  wallet: { balance: number };
   activity: { submission_count: number; approved_count: number; rejected_count: number; pending_count: number };
   submissions: Array<{ id: string; status: string; evidence_url: string | null; submitted_at: string; reviewed_at: string | null; review_note: string | null; task_title: string; demo_reward: number }>;
   simulatedLedger: Array<{ id: string; entry_type: string; amount: number; note: string; created_at: string }>;
@@ -29,6 +30,10 @@ export function AdminUserDirectory() {
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState("");
+  const [grantAmount, setGrantAmount] = useState("50");
+  const [grantNote, setGrantNote] = useState("QA testing credits");
+  const [grantBusy, setGrantBusy] = useState(false);
+  const [grantMessage, setGrantMessage] = useState("");
 
   async function loadUsers(search = query) {
     setLoading(true);
@@ -56,6 +61,24 @@ export function AdminUserDirectory() {
       .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : "Unable to load members"); });
     return () => { cancelled = true; };
   }, []);
+
+  async function grantDemoCredits() {
+    if (!selected) return;
+    setGrantBusy(true);
+    setGrantMessage("");
+    try {
+      const response = await fetch("/api/admin/users/" + encodeURIComponent(selected.user.id) + "/demo-credits", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId: crypto.randomUUID(), amount: grantAmount, note: grantNote })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to grant demo credits");
+      setGrantMessage("Granted ₹" + Number(data.amount).toFixed(2) + " demo credits. New balance: ₹" + Number(data.balance).toFixed(2) + ".");
+      await openUser(selected.user.id);
+    } catch (err) {
+      setGrantMessage(err instanceof Error ? err.message : "Unable to grant demo credits");
+    } finally { setGrantBusy(false); }
+  }
 
   async function openUser(userId: string) {
     setSelected(null);
@@ -126,6 +149,15 @@ export function AdminUserDirectory() {
               <p className={muted + " mt-1"}>{selected.user.email}</p>
             </div>
             <button type="button" onClick={() => setSelected(null)} className="text-xs text-slate-400 hover:text-white">Close details</button>
+          </div>
+          <div className="mt-4 rounded-2xl border border-violet-500/20 bg-violet-500/5 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><p className={muted}>Current simulated-credit balance</p><p className="mt-1 text-2xl font-semibold tabular-nums">₹{Number(selected.wallet.balance).toFixed(2)}</p></div><span className="text-xs text-slate-500">Not cash · Not withdrawable</span></div>
+            <form onSubmit={event => { event.preventDefault(); void grantDemoCredits(); }} className="mt-4 grid gap-3 sm:grid-cols-[140px_1fr_auto]">
+              <label className="text-xs text-slate-400">Amount (₹)<input required type="number" min="0.01" max="5000" step="0.01" value={grantAmount} onChange={event => setGrantAmount(event.target.value)} className="ui-input mt-1"/></label>
+              <label className="text-xs text-slate-400">Reason<input required minLength={3} maxLength={160} value={grantNote} onChange={event => setGrantNote(event.target.value)} className="ui-input mt-1"/></label>
+              <button type="submit" disabled={grantBusy} className="ui-button ui-button-primary self-end">{grantBusy ? "Granting…" : "Grant demo credits"}</button>
+            </form>
+            {grantMessage && <p role="status" aria-live="polite" className="mt-3 text-xs text-violet-200">{grantMessage}</p>}
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
             {[
