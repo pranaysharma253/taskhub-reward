@@ -24,11 +24,11 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   return (
     <main className="min-h-screen flex bg-[#090d16] text-slate-100">
-      <aside className={`fixed z-30 inset-y-0 left-0 w-64 bg-[#0d1320] border-r border-slate-800/80 p-5 flex flex-col transition-transform md:translate-x-0 ${mobile ? "translate-x-0" : "-translate-x-full"} md:static md:flex`}>
+      <aside className={`fixed z-30 inset-y-0 left-0 w-64 bg-[#0d1320] border-r border-slate-800/80 p-5 flex flex-col transition-transform lg:translate-x-0 ${mobile ? "translate-x-0" : "-translate-x-full"} lg:static lg:flex`}>
         <div className="flex items-center gap-3 mb-10">
           <div className="w-10 h-10 rounded-xl bg-violet-500 flex items-center justify-center font-bold text-white shadow-lg shadow-violet-950/40">T</div>
           <div><div className="font-semibold text-lg tracking-wide">TaskHub</div><div className="text-xs text-slate-500">Earn. Complete. Grow.</div></div>
-          <button className="ml-auto md:hidden" onClick={() => setMobile(false)} aria-label="Close menu"><X /></button>
+          <button className="ml-auto lg:hidden" onClick={() => setMobile(false)} aria-label="Close menu"><X /></button>
         </div>
         <div className="text-[10px] uppercase tracking-[.2em] text-slate-500 mb-3 px-3">Workspace</div>
         <nav className="space-y-1">
@@ -47,10 +47,10 @@ export default function Home() {
           </div>
         </div>
       </aside>
-      {mobile && <div className="fixed inset-0 bg-black/60 z-20 md:hidden" onClick={() => setMobile(false)} />}
+      {mobile && <div className="fixed inset-0 bg-black/60 z-20 lg:hidden" onClick={() => setMobile(false)} />}
       <section className="flex-1 min-w-0">
         <header className="h-[72px] border-b border-slate-800/70 flex items-center justify-between px-5 md:px-8 bg-[#090d16]/90">
-          <div className="flex items-center gap-3"><button className="md:hidden" onClick={() => setMobile(true)} aria-label="Open menu"><Menu/></button><span className="text-sm text-slate-400">Workspace</span><ChevronRight size={15} className="text-slate-600"/><span className="text-sm">Overview</span></div>
+          <div className="flex items-center gap-3"><button className="lg:hidden" onClick={() => setMobile(true)} aria-label="Open menu"><Menu/></button><span className="text-sm text-slate-400">Workspace</span><ChevronRight size={15} className="text-slate-600"/><span className="text-sm">Overview</span></div>
           <div className="flex items-center gap-3"><AuthStatus/><Link href="/account" title="Account" className="w-9 h-9 rounded-full border border-slate-700 bg-slate-800/70 text-violet-200 flex items-center justify-center"><UserRound size={17}/></Link></div>
         </header>
         <div className="max-w-[1440px] mx-auto px-5 md:px-8 py-8 md:py-10">
