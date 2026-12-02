@@ -33,7 +33,15 @@ export default function Tasks() {
     } finally { if(!signal?.aborted) setLoading(false); }
   }
 
-  useEffect(()=>{const controller=new AbortController();void loadTasks(controller.signal);return()=>controller.abort();},[]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch("/api/tasks",{cache:"no-store",signal:controller.signal})
+      .then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load tasks");return data as Access;})
+      .then(data=>{setLocked(Boolean(data.locked));setBalance(Number(data.balance)||0);setTasks(data.tasks||[]);})
+      .catch(cause=>{if(!controller.signal.aborted)setError(cause instanceof Error?cause.message:"Unable to load tasks");})
+      .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    return()=>controller.abort();
+  },[]);
 
   async function submit(taskId:string) {
     if(locked||balance<=0){setMessage("Tasks are locked while your demo-credit balance is zero.");return;}
