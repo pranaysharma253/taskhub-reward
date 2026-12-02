@@ -24,6 +24,10 @@ export default function WalletPage() {
       <div className="flex items-center gap-2 text-sm text-slate-400"><Wallet size={17}/> Demo reward credits</div>
       <p className="mt-4 text-4xl font-semibold">{loading?"—":`₹${Number(data?.summary.balance||0).toFixed(2)}`}</p>
       <p className="mt-2 text-xs text-slate-500">Illustrative credits only · Not money · No cash value</p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link href="/deposit" className="ui-button ui-button-primary">Add funds</Link>
+        <Link href="/deposit" className="ui-button ui-button-secondary">Withdraw</Link>
+      </div>
       <div className="mt-6 flex flex-wrap gap-6 border-t border-slate-700/70 pt-5 text-sm"><div><p className="text-slate-500">Approved tasks</p><p className="mt-1 font-semibold">{data?.stats.completed??"—"}</p></div><div><p className="text-slate-500">Pending review</p><p className="mt-1 font-semibold">{data?.stats.pending??"—"}</p></div><div><p className="text-slate-500">Transactions</p><p className="mt-1 font-semibold">{data?.summary.transaction_count??"—"}</p></div></div>
     </section>
     <div className="mt-5 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-100"><ShieldCheck size={17} className="inline mr-2"/>Demo mode: deposits, paid task unlocks and cash withdrawals are disabled. Approved task rewards appear here as non-cash test credits.</div>
