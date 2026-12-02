@@ -18,7 +18,8 @@ const filters = [
   { value: "task.created", label: "Task created" },
   { value: "task.status_changed", label: "Task status changed" },
   { value: "submission.approved", label: "Submission approved" },
-  { value: "submission.rejected", label: "Submission rejected" }
+  { value: "submission.rejected", label: "Submission rejected" },
+  { value: "demo_credits.granted", label: "Demo credits granted" }
 ];
 
 export function AdminAuditLog() {
