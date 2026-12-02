@@ -153,3 +153,10 @@ p, h1, h2, h3, h4, dd { overflow-wrap: anywhere; }
 :where(input, textarea, select) { border-radius: 12px; }
 :where(input, select) { min-height: 44px; }
 :where(textarea) { min-height: 96px; }
+
+
+/* Shared button geometry for links and buttons. Use one of the semantic variants. */
+.ui-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 16px; border:1px solid transparent; border-radius:12px; font-size:14px; font-weight:600; line-height:1.2; text-decoration:none; white-space:normal; }
+a.ui-button { text-decoration:none; }
+.ui-button:focus-visible { outline:2px solid #a99cff; outline-offset:3px; }
+.ui-button:disabled, .ui-button[aria-disabled="true"] { opacity:.5; cursor:not-allowed; }
