@@ -20,8 +20,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ t
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const hasDetails = ["title", "description", "category", "rewardAmount", "estimatedMinutes"].some(key => Object.hasOwn(body, key));
-  const hasStatus = Object.hasOwn(body, "status");
+  const hasDetails = ["title", "description", "category", "rewardAmount", "estimatedMinutes"].some(key => Object.prototype.hasOwnProperty.call(body, key));
+  const hasStatus = Object.prototype.hasOwnProperty.call(body, "status");
   if (!hasDetails && !hasStatus) return NextResponse.json({ error: "No task changes supplied" }, { status: 400 });
 
   const status = hasStatus && typeof body.status === "string" && allowedStatuses.includes(body.status as typeof allowedStatuses[number]) ? body.status : undefined;
