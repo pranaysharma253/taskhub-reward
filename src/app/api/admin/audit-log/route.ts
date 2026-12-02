@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const limit = Number.isInteger(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 100) : 50;
   const offset = Number.isInteger(parsedOffset) ? Math.max(parsedOffset, 0) : 0;
   const action = (params.get("action") ?? "").trim();
-  const allowedActions = ["task.created", "task.status_changed", "submission.approved", "submission.rejected"];
+  const allowedActions = ["task.created", "task.status_changed", "submission.approved", "submission.rejected", "demo_credits.granted"];
   if (action && !allowedActions.includes(action)) return NextResponse.json({ error: "Invalid audit action filter" }, { status: 400 });
 
   try {
