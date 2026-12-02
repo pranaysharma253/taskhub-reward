@@ -40,6 +40,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ su
       const referralRewarded = decision === "approve"
         ? await postReferralReward(tx as unknown as Parameters<typeof postReferralReward>[0], submission.user_id as string)
         : false;
+      await tx`INSERT INTO public.admin_audit_log (actor_user_id,action,entity_type,entity_id,metadata)
+        VALUES (${admin.id}::uuid,${decision === "approve" ? "submission.approved" : "submission.rejected"},'submission',${submissionId}::uuid,
+          ${JSON.stringify({ memberId: submission.user_id, reward: decision === "approve" ? Number(submission.reward_amount) : 0, note })}::jsonb)`;
       return { status: nextStatus, reward: decision === "approve" ? Number(submission.reward_amount) : 0, referralRewarded };
     });
 
