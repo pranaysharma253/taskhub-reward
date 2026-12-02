@@ -146,3 +146,10 @@ p, h1, h2, h3, h4, dd { overflow-wrap: anywhere; }
   .admin-tab { flex:0 0 auto; min-width:max-content; min-height:44px; scroll-snap-align:start; }
   .admin-section-heading h2 { font-size:20px; }
 }
+
+/* Consistent interaction geometry across every TaskHub route.
+   Component utility classes may still set semantic colour and emphasis. */
+:where(button) { min-height: 40px; border-radius: 12px; font-weight: 600; }
+:where(input, textarea, select) { border-radius: 12px; }
+:where(input, select) { min-height: 44px; }
+:where(textarea) { min-height: 96px; }
