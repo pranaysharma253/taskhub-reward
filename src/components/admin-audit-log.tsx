@@ -16,6 +16,7 @@ type AuditEntry = {
 const filters = [
   { value: "", label: "All actions" },
   { value: "task.created", label: "Task created" },
+  { value: "task.updated", label: "Task updated" },
   { value: "task.status_changed", label: "Task status changed" },
   { value: "submission.approved", label: "Submission approved" },
   { value: "submission.rejected", label: "Submission rejected" },
