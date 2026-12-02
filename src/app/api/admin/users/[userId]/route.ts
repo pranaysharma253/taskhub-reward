@@ -22,6 +22,8 @@ export async function GET(_request: Request, context: { params: Promise<{ userId
   `;
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
+  const [wallet] = await db`SELECT COALESCE(SUM(amount),0)::float8 AS balance FROM public.reward_ledger WHERE user_id = ${userId}::uuid`;
+
   const [activity] = await db`
     SELECT
       COUNT(*)::int AS submission_count,
@@ -48,5 +50,5 @@ export async function GET(_request: Request, context: { params: Promise<{ userId
     LIMIT 100
   `;
 
-  return NextResponse.json({ user, activity, submissions, simulatedLedger: ledger });
+  return NextResponse.json({ user, wallet: { balance: Number(wallet?.balance ?? 0) }, activity, submissions, simulatedLedger: ledger });
 }
