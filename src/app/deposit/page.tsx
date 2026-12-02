@@ -9,24 +9,24 @@ export default function DepositUnavailablePage() {
           <AlertTriangle size={30} />
         </div>
         <p className="mt-6 text-xs font-semibold uppercase tracking-[.22em] text-amber-300">Demo mode only</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight">Real-money deposits are disabled</h1>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight">Wallet actions are in demo-only mode</h1>
         <p className="mt-3 text-sm leading-6 text-slate-400">
-          TaskHub is running with simulated credits only. This page does not accept payments or add money to your account.
+          Both Add funds and Withdraw lead here for a consistent wallet flow. TaskHub currently supports simulated reward credits only; this page does not accept deposits or process withdrawals.
         </p>
         <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-left">
           <div className="flex items-center gap-2 text-sm font-medium text-slate-200">
             <ShieldCheck size={17} className="text-emerald-400" />
-            No payment option is enabled
+            Add funds and Withdraw are unavailable
           </div>
           <p className="mt-2 text-xs leading-5 text-slate-500">
-            Do not send money to unlock tasks. Demo credits have no cash value.
+            Do not send money to unlock tasks. Demo credits have no cash value and cannot be withdrawn.
           </p>
         </div>
         <Link href="/" className="ui-button ui-button-primary mt-7 w-full">
           <ArrowLeft size={16} /> Back to dashboard
         </Link>
         <p className="mt-4 flex items-center justify-center gap-2 text-xs text-slate-600">
-          <RefreshCw size={12} /> Real-money payment processing is not enabled.
+          <RefreshCw size={12} /> No real-money deposit or withdrawal is enabled.
         </p>
       </section>
     </main>
