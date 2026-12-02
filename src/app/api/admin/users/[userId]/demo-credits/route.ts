@@ -19,10 +19,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ us
   }
 
   const requestId = typeof body.requestId === "string" ? body.requestId : "";
-  const amount = Number(body.amount);
+  const amountText = typeof body.amount === "string" ? body.amount.trim() : String(body.amount ?? "");
+  const amount = Number(amountText);
   const note = typeof body.note === "string" ? body.note.trim().slice(0, 160) : "";
   if (!uuidPattern.test(requestId)) return NextResponse.json({ error: "A valid request ID is required" }, { status: 400 });
-  if (!Number.isFinite(amount) || amount <= 0 || amount > 5000 || Math.round(amount * 100) !== amount * 100) {
+  if (!/^\\d{1,4}(?:\\.\\d{1,2})?$/.test(amountText) || !Number.isFinite(amount) || amount <= 0 || amount > 5000) {
     return NextResponse.json({ error: "Enter an amount from ₹0.01 to ₹5,000.00 with up to two decimal places" }, { status: 400 });
   }
   if (note.length < 3) return NextResponse.json({ error: "Please provide a short reason for this demo-credit grant" }, { status: 400 });
