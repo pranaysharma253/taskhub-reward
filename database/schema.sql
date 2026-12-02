@@ -72,3 +72,16 @@ CREATE INDEX IF NOT EXISTS idx_admin_audit_log_created_at
   ON public.admin_audit_log(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_admin_audit_log_action_created
   ON public.admin_audit_log(action, created_at DESC);
+
+
+-- Idempotent, auditable grants of non-cash demo credits by administrators.
+CREATE TABLE IF NOT EXISTS public.demo_credit_grants (
+  request_id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES neon_auth."user"(id) ON DELETE CASCADE,
+  admin_user_id uuid NOT NULL REFERENCES neon_auth."user"(id),
+  amount numeric(12,2) NOT NULL CHECK (amount > 0 AND amount <= 5000),
+  note text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_demo_credit_grants_user_created
+  ON public.demo_credit_grants(user_id, created_at DESC);
