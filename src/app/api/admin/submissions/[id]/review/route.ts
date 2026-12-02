@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/require-user";
+import { postReferralReward } from "@/lib/referrals/reward";
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const admin = await requireAdmin();
@@ -25,7 +26,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
           VALUES (${submission.user_id}::uuid,'task_reward',${submission.reward_amount},
           ${id}::uuid,'Demo task reward approved; non-cash credit') ON CONFLICT (source_submission_id,entry_type) DO NOTHING`;
       }
-      return { status: nextStatus, reward: decision === "approve" ? Number(submission.reward_amount) : 0 };
+      // Referral reward: posted once per invited user, on their first approved submission.
+      const referralRewarded = decision === "approve"
+        ? await postReferralReward(tx as unknown as Parameters<typeof postReferralReward>[0], submission.user_id as string)
+        : false;
+      return { status: nextStatus, reward: decision === "approve" ? Number(submission.reward_amount) : 0, referralRewarded };
     });
     return NextResponse.json({ success: true, ...result, mode: "demo_credits" });
   } catch (error) {
