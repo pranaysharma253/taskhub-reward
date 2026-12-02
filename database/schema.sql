@@ -41,9 +41,10 @@ CREATE TABLE IF NOT EXISTS public.task_submissions (
 CREATE TABLE IF NOT EXISTS public.reward_ledger (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES neon_auth."user"(id) ON DELETE CASCADE,
-  entry_type text NOT NULL CHECK (entry_type IN ('task_reward','adjustment','reversal')),
+  entry_type text NOT NULL CONSTRAINT reward_ledger_entry_type_check CHECK (entry_type IN ('task_reward','adjustment','reversal','referral_reward')),
   amount numeric(12,2) NOT NULL CHECK (amount <> 0),
   source_submission_id uuid REFERENCES public.task_submissions(id) ,
+  source_referred_user_id uuid REFERENCES neon_auth."user"(id) ON DELETE SET NULL,
   note text NOT NULL DEFAULT '',
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(source_submission_id,entry_type)
@@ -52,3 +53,5 @@ CREATE TABLE IF NOT EXISTS public.reward_ledger (
 CREATE INDEX IF NOT EXISTS idx_tasks_status_created ON public.tasks(status,created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_submissions_user_status ON public.task_submissions(user_id,status,submitted_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ledger_user_created ON public.reward_ledger(user_id,created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ledger_referral_per_invitee ON public.reward_ledger(source_referred_user_id) WHERE entry_type = 'referral_reward';
+CREATE INDEX IF NOT EXISTS idx_profiles_referred_by ON public.user_profiles(referred_by);

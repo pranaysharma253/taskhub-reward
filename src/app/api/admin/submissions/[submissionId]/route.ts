@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/require-user";
 import { isJsonObject } from "@/lib/validation/request";
+import { postReferralReward } from "@/lib/referrals/reward";
 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ submissionId: string }> }) {
   const admin = await requireAdmin();
@@ -40,7 +41,11 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ s
       if (status === "approved") {
         await tx`INSERT INTO public.reward_ledger (user_id,entry_type,amount,source_submission_id,note) SELECT ${submission.user_id}::uuid,'task_reward',t.reward_amount,${submission.id}::uuid,'Simulated task reward; no cash value' FROM public.tasks t WHERE t.id=${submission.task_id}::uuid AND t.reward_amount > 0 ON CONFLICT (source_submission_id,entry_type) DO NOTHING`;
       }
-      await tx`INSERT INTO public.admin_audit_log (actor_user_id, action, entity_type, entity_id, metadata) VALUES (${admin.id}::uuid, ${status === "approved" ? "submission.approved" : "submission.rejected"}, 'task_submission', ${submission.id}::uuid, ${JSON.stringify({ previousStatus: "pending", status })}::jsonb)`;
+      // Referral reward: posted once per invited user, on their first approved submission.
+      const referralRewarded = status === "approved"
+        ? await postReferralReward(tx as unknown as Parameters<typeof postReferralReward>[0], submission.user_id as string)
+        : false;
+      await tx`INSERT INTO public.admin_audit_log (actor_user_id, action, entity_type, entity_id, metadata) VALUES (${admin.id}::uuid, ${status === "approved" ? "submission.approved" : "submission.rejected"}, 'task_submission', ${submission.id}::uuid, ${JSON.stringify({ previousStatus: "pending", status, referralRewarded })}::jsonb)`;
       return { kind: "updated" as const, submission };
     });
     if (!result) return NextResponse.json({ error: "Submission not found or already reviewed" }, { status: 409 });
