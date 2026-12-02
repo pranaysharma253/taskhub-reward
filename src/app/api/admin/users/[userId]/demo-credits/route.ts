@@ -14,13 +14,18 @@ export async function POST(request: NextRequest, context: { params: Promise<{ us
   const { userId } = await context.params;
   if (!uuidPattern.test(userId)) return NextResponse.json({ error: "Invalid user ID" }, { status: 400 });
 
-  const body = await request.json().catch(() => null);
+  const body: unknown = await request.json().catch(() => null);
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const requestId = typeof body.requestId === "string" ? body.requestId : "";
-undefined
+  const payload = body as Record<string, unknown>;
+  const requestId = typeof payload.requestId === "string" ? payload.requestId : "";
+  if (!uuidPattern.test(requestId)) return NextResponse.json({ error: "A valid request ID is required" }, { status: 400 });
+
+  const validated = validateDemoCreditGrant({ amount: payload.amount, note: payload.note });
+  if (!validated.ok) return NextResponse.json({ error: validated.error }, { status: 400 });
+  const { amount, note } = validated.value;
 
   try {
     const result = await db.begin(async tx => {
