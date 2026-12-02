@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthStatus } from "@/components/auth-status";
 import { LayoutDashboard, ClipboardList, Wallet, Users, HelpCircle, ArrowUpRight, Clock, CheckCircle2, Lock, Menu, X, ChevronRight, Gift, TrendingUp, UserRound, Sparkles } from "lucide-react";
 
@@ -14,7 +14,7 @@ const tasks = [
 const nav = [
   { label: "Overview", href: "/", icon: LayoutDashboard },
   { label: "Tasks", href: "/tasks", icon: ClipboardList },
-  { label: "Wallet", href: "/deposit", icon: Wallet },
+  { label: "Wallet", href: "/wallet", icon: Wallet },
   { label: "Referrals", href: "/referrals", icon: Users },
   { label: "Account", href: "/account", icon: UserRound },
 ];
@@ -22,6 +22,8 @@ const nav = [
 export default function Home() {
   const [mobile, setMobile] = useState(false);
   const [notice, setNotice] = useState("");
+  const [walletBalance, setWalletBalance] = useState(0);
+  useEffect(() => { let active = true; fetch("/api/wallet", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(data => { if (active && data) setWalletBalance(Number(data.summary?.balance) || 0); }).catch(() => {}); return () => { active = false; }; }, []);
   return (
     <main className="min-h-screen flex bg-[#090d16] text-slate-100">
       <aside className={`fixed z-30 inset-y-0 left-0 w-64 bg-[#0d1320] border-r border-slate-800/80 p-5 flex flex-col transition-transform lg:translate-x-0 ${mobile ? "translate-x-0" : "-translate-x-full"} lg:static lg:flex`}>
@@ -56,13 +58,13 @@ export default function Home() {
         <div className="max-w-[1440px] mx-auto px-5 md:px-8 py-8 md:py-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
             <div><p className="text-xs font-medium uppercase tracking-[.18em] text-violet-300 mb-3">Your workspace</p><h1 className="text-3xl md:text-[2.55rem] font-semibold tracking-tight">Good to see you <span aria-hidden="true">✦</span></h1><p className="text-slate-500 mt-2">Pick up where you left off and keep things moving.</p></div>
-            <Link href="/tasks" className="rounded-xl bg-violet-500 hover:bg-violet-400 transition px-4 py-3 text-sm font-medium flex items-center gap-2 w-fit shadow-lg shadow-violet-950/25">Explore tasks <ArrowUpRight size={16}/></Link>
+            <Link href={walletBalance > 0 ? "/tasks" : "/wallet"} className="ui-button ui-button-primary w-fit">{walletBalance > 0 ? "Explore tasks" : "View wallet"} <ArrowUpRight size={16}/></Link>
           </div>
           {notice && <div className="mb-5 rounded-xl border border-violet-500/20 bg-violet-500/10 p-3 text-sm text-violet-200 flex justify-between">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={16}/></button></div>}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-7">
             <Stat label="Reward credits" value="₹0.00" icon={Wallet} hint="Demo balance · Not cash" />
             <Stat label="Tasks completed" value="0" icon={CheckCircle2} hint="Your approved tasks" />
-            <Stat label="Available tasks" value="4" icon={ClipboardList} hint="Preview catalogue" />
+            <Stat label="Available tasks" value={walletBalance > 0 ? "4" : "Locked"} icon={ClipboardList} hint={walletBalance > 0 ? "Demo task catalogue" : "Credits required to unlock"} />
             <Stat label="People invited" value="—" icon={Gift} hint="View your referral space" />
           </div>
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-9">
@@ -72,7 +74,7 @@ export default function Home() {
                 <div><p className="text-sm text-slate-400">Your reward credits</p><h2 className="text-4xl md:text-5xl font-semibold mt-3 tracking-tight">₹0.00</h2><p className="text-xs text-slate-500 mt-3">Preview balance · No cash value or withdrawals</p></div>
                 <div className="w-14 h-14 rounded-2xl border border-violet-300/15 bg-violet-400/10 text-violet-200 flex items-center justify-center"><Wallet size={25}/></div>
               </div>
-              <div className="relative flex flex-wrap gap-3 mt-7"><Link href="/deposit" className="px-4 py-2.5 bg-violet-500 hover:bg-violet-400 transition rounded-xl text-sm font-medium">Wallet details <ArrowUpRight size={15} className="inline ml-2"/></Link><Link href="/profile" className="px-4 py-2.5 border border-slate-700 hover:bg-slate-800/70 rounded-xl text-sm">View activity</Link></div>
+              <div className="relative flex flex-wrap gap-3 mt-7"><Link href="/wallet" className="ui-button ui-button-primary">Wallet details <ArrowUpRight size={15}/></Link><Link href="/profile" className="ui-button ui-button-secondary">View activity</Link></div>
             </div>
             <div className="glass rounded-2xl p-6">
               <div className="flex justify-between items-center"><h3 className="font-medium">Recent activity</h3><Clock size={18} className="text-slate-500"/></div>
@@ -80,7 +82,7 @@ export default function Home() {
             </div>
           </div>
           <div className="flex items-end justify-between mb-4"><div><p className="text-xs uppercase tracking-[.16em] text-slate-500 mb-2">Handpicked for you</p><h3 className="text-xl font-semibold">Explore tasks</h3><p className="text-sm text-slate-500 mt-1">A quick look at the task catalogue.</p></div><Link href="/tasks" className="text-sm text-violet-300 hover:text-violet-200">View all <ChevronRight size={15} className="inline"/></Link></div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{tasks.map((task, i) => <article key={i} className="glass rounded-2xl p-5 hover:border-slate-600/80 transition-colors"><div className="flex items-start justify-between gap-3"><div className="flex gap-3 min-w-0"><div style={{background:task.color+"20",color:task.color}} className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center"><ClipboardList size={20}/></div><div className="min-w-0"><h4 className="font-medium">{task.title}</h4><p className="text-xs text-slate-500 mt-1">{task.category} · {task.time}</p></div></div><span className="text-[11px] whitespace-nowrap rounded-full bg-slate-800/80 px-2.5 py-1 text-slate-400">{task.tag}</span></div><div className="flex justify-between items-center mt-5 pt-4 border-t border-slate-800"><div><p className="text-xs text-slate-500">Preview reward</p><p className="text-lg font-semibold text-emerald-300 mt-1">{task.reward}</p></div><Link href="/tasks" className="rounded-xl px-4 py-2 text-sm border border-slate-700 hover:bg-slate-800 flex items-center gap-2"><Lock size={14}/>View task</Link></div></article>)}</div>
+          {walletBalance > 0 ? <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{tasks.map((task, i) => <article key={i} className="glass rounded-2xl p-5 hover:border-slate-600/80 transition-colors"><div className="flex items-start justify-between gap-3"><div className="flex gap-3 min-w-0"><div style={{background:task.color+"20",color:task.color}} className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center"><ClipboardList size={20}/></div><div className="min-w-0"><h4 className="font-medium">{task.title}</h4><p className="text-xs text-slate-500 mt-1">{task.category} · {task.time}</p></div></div><span className="text-[11px] whitespace-nowrap rounded-full bg-slate-800/80 px-2.5 py-1 text-slate-400">{task.tag}</span></div><div className="flex justify-between items-center mt-5 pt-4 border-t border-slate-800"><div><p className="text-xs text-slate-500">Preview reward</p><p className="text-lg font-semibold text-emerald-300 mt-1">{task.reward}</p></div><Link href="/tasks" className="rounded-xl px-4 py-2 text-sm border border-slate-700 hover:bg-slate-800 flex items-center gap-2"><Lock size={14}/>View task</Link></div></article>)}</div> : <div className="glass rounded-2xl p-6"><div className="flex items-center gap-3"><Lock className="text-violet-300"/><div><h4 className="font-semibold">Task catalogue locked</h4><p className="mt-1 text-sm text-slate-500">Task names, details and submissions stay hidden while your demo-credit balance is ₹0.</p></div></div><Link href="/wallet" className="ui-button ui-button-primary mt-5">Open wallet <ArrowUpRight size={15}/></Link></div>}
           <footer className="mt-10 border-t border-slate-800 pt-5 flex flex-col sm:flex-row justify-between gap-2 text-xs text-slate-600"><span>© 2026 TaskHub</span><span>Preview rewards only · No real-money transactions</span></footer>
         </div>
       </section>
