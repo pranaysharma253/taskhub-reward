@@ -18,8 +18,8 @@ export default function WalletPage() {
   }
   useEffect(()=>{const controller=new AbortController();fetch("/api/wallet",{cache:"no-store",signal:controller.signal}).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not load wallet");return j as Data;}).then(j=>{setData(j);}).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Could not load wallet");}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();},[]);
   return <main className="min-h-screen bg-[#090d16] p-5 md:p-10 text-slate-100"><div className="mx-auto max-w-4xl">
-    <Link href="/" className="mb-7 inline-flex items-center gap-2 text-sm text-slate-400"><ArrowLeft size={16}/> Dashboard</Link>
-    <div className="flex items-center justify-between"><div><p className="text-xs uppercase tracking-[.18em] text-violet-300">Account</p><h1 className="mt-2 text-3xl font-semibold">Reward wallet</h1><p className="mt-2 text-sm text-slate-500">Your approved task rewards and transaction history.</p></div><button onClick={()=>void load()} className="rounded-xl border border-slate-700 p-3" aria-label="Refresh wallet"><RefreshCw size={17}/></button></div>
+    <Link href="/" className="ui-button ui-button-ghost mb-7 !min-h-10 !px-0"><ArrowLeft size={16}/> Dashboard</Link>
+    <div className="flex items-center justify-between"><div><p className="text-xs uppercase tracking-[.18em] text-violet-300">Account</p><h1 className="mt-2 text-3xl font-semibold">Reward wallet</h1><p className="mt-2 text-sm text-slate-500">Your approved task rewards and transaction history.</p></div><button onClick={()=>void load()} className="ui-icon-button" aria-label="Refresh wallet"><RefreshCw size={17}/></button></div>
     <section className="mt-7 rounded-2xl border border-violet-400/20 bg-gradient-to-br from-[#1a1830] to-[#101725] p-6 md:p-8">
       <div className="flex items-center gap-2 text-sm text-slate-400"><Wallet size={17}/> Demo reward credits</div>
       <p className="mt-4 text-4xl font-semibold">{loading?"—":`₹${Number(data?.summary.balance||0).toFixed(2)}`}</p>
