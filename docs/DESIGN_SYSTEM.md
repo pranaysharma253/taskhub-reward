@@ -157,3 +157,16 @@ Before merging UI changes:
 - [ ] Existing routes, data contracts and app structure are preserved unless explicitly approved.
 
 **Enforcement:** This is the canonical TaskHub design guide. Update tokens and components together when the system intentionally changes. All future UI must follow this guide; do not create a competing design system.
+
+
+## Task access and wallet gating
+- Member task catalogue content is hidden when the member simulated-credit ledger balance is zero or negative.
+- The task API returns no task details while locked, and the submission API independently enforces the same balance check. Client-side hiding alone is never a security boundary.
+- Admin task management and admin review APIs remain separate and must not inherit member wallet gating.
+- Wallet balance and task rewards are simulated credits only. Do not add real-money deposit, payment collection, or cash-withdrawal behavior to this prototype.
+- Dashboard task previews must not leak task names, descriptions, or evidence controls while the member is locked.
+
+## Shared action styling
+- Use `.ui-button` with exactly one semantic variant for all action links and buttons: primary, secondary, ghost or danger.
+- Use `.ui-icon-button` for icon-only actions and provide an accessible label.
+- Do not create page-specific button padding, height, radius or font-weight values. The shared CSS tokens own geometry.
