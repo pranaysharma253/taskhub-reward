@@ -1,0 +1,167 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type AdminUser = {
+  id: string;
+  email: string;
+  name: string | null;
+  display_name: string | null;
+  role: string;
+  joined_at: string | null;
+  submission_count: number;
+  approved_count: number;
+};
+type UserDetails = {
+  user: AdminUser;
+  activity: { submission_count: number; approved_count: number; rejected_count: number; pending_count: number };
+  submissions: Array<{ id: string; status: string; evidence_url: string | null; submitted_at: string; reviewed_at: string | null; review_note: string | null; task_title: string; demo_reward: number }>;
+  simulatedLedger: Array<{ id: string; entry_type: string; amount: number; note: string; created_at: string }>;
+};
+
+const panel = "rounded-2xl border border-slate-800 bg-[#0d1422] p-4";
+const muted = "text-xs text-slate-500";
+
+export function AdminUserDirectory() {
+  const [query, setQuery] = useState("");
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [selected, setSelected] = useState<UserDetails | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function loadUsers(search = query) {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/users?q=" + encodeURIComponent(search) + "&limit=100");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load members");
+      setUsers(data.users ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load members");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin/users?limit=100")
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to load members");
+        if (!cancelled) setUsers(data.users ?? []);
+      })
+      .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : "Unable to load members"); });
+    return () => { cancelled = true; };
+  }, []);
+
+  async function openUser(userId: string) {
+    setSelected(null);
+    setDetailLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/users/" + encodeURIComponent(userId));
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load member activity");
+      setSelected(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load member activity");
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  return (
+    <section className="glass rounded-2xl p-5 mt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Member directory</h2>
+          <p className={muted + " mt-1"}>Read-only account and task activity overview.</p>
+        </div>
+        <span className="text-xs text-slate-400">{users.length} members shown</span>
+      </div>
+
+      <form onSubmit={event => { event.preventDefault(); void loadUsers(); }} className="mt-4 flex gap-2">
+        <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search name or email" maxLength={100} className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-[#0b1220] px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-violet-500" />
+        <button disabled={loading} className="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-200 disabled:opacity-50">{loading ? "Searching…" : "Search"}</button>
+        <button type="button" onClick={() => { setQuery(""); void loadUsers(""); }} className="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-400">Reset</button>
+      </form>
+
+      {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
+
+      <div className="mt-4 grid gap-3">
+        {users.map(user => (
+          <article key={user.id} className={panel}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-medium text-slate-100">{user.display_name || user.name || "Unnamed member"}</h3>
+                <p className="truncate text-xs text-slate-400 mt-1">{user.email}</p>
+                <p className={muted + " mt-1"}>Joined {user.joined_at ? new Date(user.joined_at).toLocaleDateString() : "—"} · {user.role || "user"} role</p>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="text-right">
+                  <p className="text-sm font-medium text-slate-200">{user.submission_count}</p>
+                  <p className={muted}>submissions</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-medium text-emerald-300">{user.approved_count}</p>
+                  <p className={muted}>approved</p>
+                </div>
+                <button type="button" onClick={() => void openUser(user.id)} className="rounded-lg border border-violet-500/40 px-3 py-2 text-xs text-violet-200 hover:bg-violet-500/10">Activity</button>
+              </div>
+            </div>
+          </article>
+        ))}
+        {!loading && users.length === 0 && <p className="py-6 text-center text-sm text-slate-500">No members found.</p>}
+      </div>
+
+      {detailLoading && <p className="mt-5 text-sm text-violet-200">Loading member activity…</p>}
+      {selected && (
+        <div className="mt-6 border-t border-slate-800 pt-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold">{selected.user.display_name || selected.user.name || selected.user.email}</h3>
+              <p className={muted + " mt-1"}>{selected.user.email}</p>
+            </div>
+            <button type="button" onClick={() => setSelected(null)} className="text-xs text-slate-400 hover:text-white">Close details</button>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+            {[
+              ["All submissions", selected.activity.submission_count],
+              ["Pending", selected.activity.pending_count],
+              ["Approved", selected.activity.approved_count],
+              ["Rejected", selected.activity.rejected_count]
+            ].map(([label, value]) => <div key={String(label)} className={panel}><p className="text-xl font-semibold">{value}</p><p className={muted}>{label}</p></div>)}
+          </div>
+
+          <h4 className="mt-5 text-sm font-semibold">Submission history</h4>
+          <div className="mt-2 space-y-2">
+            {selected.submissions.map(item => (
+              <article key={item.id} className="rounded-xl border border-slate-800 p-3">
+                <div className="flex flex-wrap justify-between gap-2"><p className="text-sm text-slate-200">{item.task_title}</p><span className="text-xs capitalize text-slate-400">{item.status}</span></div>
+                <p className={muted + " mt-1"}>Submitted {new Date(item.submitted_at).toLocaleString()} · Demo reward ₹{Number(item.demo_reward).toFixed(2)}</p>
+                {item.review_note && <p className="mt-2 text-xs text-slate-400">Review note: {item.review_note}</p>}
+                {item.evidence_url && <a href={item.evidence_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-violet-300 underline">Open evidence</a>}
+              </article>
+            ))}
+            {selected.submissions.length === 0 && <p className={muted}>No submissions recorded.</p>}
+          </div>
+
+          <h4 className="mt-5 text-sm font-semibold">Simulated reward ledger</h4>
+          <div className="mt-2 space-y-2">
+            {selected.simulatedLedger.map(entry => (
+              <div key={entry.id} className="flex flex-wrap justify-between gap-2 rounded-xl border border-slate-800 p-3">
+                <div><p className="text-xs capitalize text-slate-300">{entry.entry_type.replaceAll("_", " ")}</p><p className={muted}>{entry.note || "—"} · {new Date(entry.created_at).toLocaleString()}</p></div>
+                <p className="text-sm tabular-nums text-slate-200">₹{Number(entry.amount).toFixed(2)}</p>
+              </div>
+            ))}
+            {selected.simulatedLedger.length === 0 && <p className={muted}>No simulated ledger entries.</p>}
+          </div>
+          <p className="mt-3 text-xs text-amber-300/80">Ledger amounts are prototype simulation records, not withdrawable cash.</p>
+        </div>
+      )}
+    </section>
+  );
+}

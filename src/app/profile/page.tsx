@@ -1,0 +1,13 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/auth/require-user";
+import { db } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+export default async function ProfilePage() {
+  const user = await requireUser();
+  if (!user) redirect("/auth/sign-in");
+  const [balance] = await db`SELECT COALESCE(SUM(amount),0)::float8 AS balance FROM public.reward_ledger WHERE user_id=${user.id}::uuid`;
+  const submissions = await db`SELECT s.id,s.status,s.submitted_at,t.title AS task_title FROM public.task_submissions s JOIN public.tasks t ON t.id=s.task_id WHERE s.user_id=${user.id}::uuid ORDER BY s.submitted_at DESC LIMIT 20`;
+  return <main className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10"><div className="mx-auto max-w-3xl"><Link href="/" className="text-sm text-violet-300">← Dashboard</Link><section className="mt-6 rounded-2xl border border-slate-800 bg-slate-900/70 p-6"><h1 className="text-2xl font-semibold">Your profile</h1><p className="mt-2 text-sm text-slate-400">Account details from your authenticated Neon session.</p><dl className="mt-6 grid sm:grid-cols-2 gap-5 text-sm"><div><dt className="text-slate-500">Name</dt><dd className="mt-1">{user.name || "Not provided"}</dd></div><div><dt className="text-slate-500">Email</dt><dd className="mt-1">{user.email}</dd></div><div><dt className="text-slate-500">Email verified</dt><dd className="mt-1">{user.emailVerified ? "Yes" : "Not yet"}</dd></div><div><dt className="text-slate-500">Account role</dt><dd className="mt-1 capitalize">{user.role}</dd></div></dl></section><section className="mt-5 rounded-2xl border border-slate-800 bg-slate-900/70 p-6"><p className="text-sm text-slate-400">Simulated reward balance</p><p className="text-3xl font-semibold mt-2">₹{Number(balance?.balance || 0).toFixed(2)}</p><p className="text-xs text-slate-500 mt-2">Calculated from approved task rewards in the ledger. No cash value or withdrawals.</p></section><section className="mt-5 rounded-2xl border border-slate-800 bg-slate-900/70 p-6"><h2 className="text-lg font-semibold">Your submissions</h2><div className="mt-4 space-y-3">{submissions.map(s=><div key={s.id} className="flex justify-between gap-4 border-b border-slate-800 pb-3"><div><p className="text-sm">{s.task_title}</p><p className="text-xs text-slate-500 mt-1">{new Date(s.submitted_at).toLocaleString()}</p></div><span className="text-xs capitalize text-slate-400">{s.status}</span></div>)}{submissions.length===0&&<p className="text-sm text-slate-500">No submissions yet.</p>}</div></section></div></main>;
+}

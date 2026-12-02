@@ -1,0 +1,4 @@
+@import "tailwindcss";
+:root{color-scheme:dark;--bg:#090d16;--panel:#111827;--line:#263244;--muted:#94a3b8;--accent:#7c6cf2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#e5eaf3;font-family:Arial,Helvetica,sans-serif}
+button{cursor:pointer} .glass{background:linear-gradient(145deg,rgba(19,27,43,.95),rgba(12,17,28,.95));border:1px solid rgba(148,163,184,.13)}

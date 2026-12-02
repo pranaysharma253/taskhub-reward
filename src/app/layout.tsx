@@ -1,0 +1,1 @@
+import "./globals.css"; export const metadata={title:"TaskHub — Earn through tasks",description:"TaskHub rewards dashboard prototype"}; export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>}

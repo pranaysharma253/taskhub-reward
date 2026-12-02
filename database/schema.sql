@@ -1,0 +1,54 @@
+-- TaskHub application schema for Neon Postgres.
+-- Neon Auth owns identity records in neon_auth; app tables reference neon_auth."user"(id).
+-- Do not modify the managed neon_auth schema. Mirrors the live database (roles: user/admin).
+
+CREATE TABLE IF NOT EXISTS public.user_profiles (
+  user_id uuid PRIMARY KEY REFERENCES neon_auth."user"(id) ON DELETE CASCADE,
+  display_name text NOT NULL DEFAULT '',
+  role text NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin')),
+  referral_code text UNIQUE,
+  referred_by text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.tasks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  category text NOT NULL DEFAULT 'General',
+  reward_amount numeric(12,2) NOT NULL DEFAULT 0 CHECK (reward_amount >= 0),
+  estimated_minutes integer NOT NULL DEFAULT 5 CHECK (estimated_minutes > 0),
+  status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','active','paused','archived')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.task_submissions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  task_id uuid NOT NULL REFERENCES public.tasks(id) ,
+  user_id uuid NOT NULL REFERENCES neon_auth."user"(id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  evidence_url text,
+  submitted_at timestamptz NOT NULL DEFAULT now(),
+  reviewed_at timestamptz,
+  reviewed_by uuid REFERENCES neon_auth."user"(id),
+  review_note text,
+  UNIQUE(task_id,user_id)
+);
+
+-- Append-only reward ledger. Balances are derived from ledger entries.
+CREATE TABLE IF NOT EXISTS public.reward_ledger (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES neon_auth."user"(id) ON DELETE CASCADE,
+  entry_type text NOT NULL CHECK (entry_type IN ('task_reward','adjustment','reversal')),
+  amount numeric(12,2) NOT NULL CHECK (amount <> 0),
+  source_submission_id uuid REFERENCES public.task_submissions(id) ,
+  note text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(source_submission_id,entry_type)
+);
+
+CREATE INDEX IF NOT EXISTS idx_tasks_status_created ON public.tasks(status,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_submissions_user_status ON public.task_submissions(user_id,status,submitted_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ledger_user_created ON public.reward_ledger(user_id,created_at DESC);
