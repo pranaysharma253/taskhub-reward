@@ -7,6 +7,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ta
   const user = await requireUser();
   if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
 
+  const [wallet] = await db`SELECT COALESCE(SUM(amount),0)::float8 AS balance FROM public.reward_ledger WHERE user_id = ${user.id}::uuid`;
+  if (Number(wallet?.balance ?? 0) <= 0) {
+    return NextResponse.json({ error: "Tasks are locked while your demo-credit balance is zero." }, { status: 403 });
+  }
+
   const { taskId } = await context.params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(taskId)) {
     return NextResponse.json({ error: "Invalid task ID" }, { status: 400 });
