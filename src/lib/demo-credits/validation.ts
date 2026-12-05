@@ -25,7 +25,7 @@ export function validateDemoCreditGrant(input: {
   }
   const note = typeof input.note === "string" ? input.note.trim().slice(0, 160) : "";
   if (note.length < 3) {
-    return { ok: false, error: "Please provide a short reason for this demo-credit grant" };
+    return { ok: false, error: "Please provide a short reason for this reward-credit grant" };
   }
   return { ok: true, value: { amount, note } };
 }

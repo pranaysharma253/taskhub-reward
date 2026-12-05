@@ -41,7 +41,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ us
       if (!grant) throw new Error("DUPLICATE_REQUEST");
 
       await tx`INSERT INTO public.reward_ledger (user_id,entry_type,amount,note)
-        VALUES (${userId}::uuid,'adjustment',${amount},${"Admin-granted demo credits: " + note})`;
+        VALUES (${userId}::uuid,'adjustment',${amount},${"Admin-granted reward credits: " + note})`;
       await tx`INSERT INTO public.admin_audit_log (actor_user_id,action,entity_type,entity_id,metadata)
         VALUES (${admin.id}::uuid,'demo_credits.granted','user',${userId}::uuid,
           ${JSON.stringify({ amount, note, requestId })}::jsonb)`;
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ us
     if (message === "USER_NOT_FOUND") return NextResponse.json({ error: "Member not found" }, { status: 404 });
     if (message === "DUPLICATE_REQUEST") return NextResponse.json({ error: "This grant request was already processed" }, { status: 409 });
     if (typeof error === "object" && error !== null && "code" in error && error.code === "42P01") {
-      return NextResponse.json({ error: "Demo-credit grant storage is not installed. Contact the site administrator." }, { status: 503 });
+      return NextResponse.json({ error: "Reward-credit grant storage is not installed. Contact the site administrator." }, { status: 503 });
     }
     throw error;
   }

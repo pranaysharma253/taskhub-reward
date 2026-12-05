@@ -33,7 +33,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ su
       if (decision === "approve" && Number(submission.reward_amount) > 0) {
         await tx`INSERT INTO public.reward_ledger (user_id,entry_type,amount,source_submission_id,note)
           VALUES (${submission.user_id}::uuid,'task_reward',${submission.reward_amount},
-          ${submissionId}::uuid,'Demo task reward approved; non-cash credit')
+          ${submissionId}::uuid,'Task reward approved; non-cash credit')
           ON CONFLICT (source_submission_id,entry_type) DO NOTHING`;
       }
 
