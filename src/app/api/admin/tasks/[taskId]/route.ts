@@ -40,7 +40,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ t
     const reward = Number(body.rewardAmount);
     const minutes = Number(body.estimatedMinutes);
     if (!Number.isFinite(reward) || reward < 0 || reward > 100000 || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
-      return NextResponse.json({ error: "Please provide a valid demo reward and estimated duration" }, { status: 400 });
+      return NextResponse.json({ error: "Please provide a valid reward and estimated duration" }, { status: 400 });
     }
   }
 

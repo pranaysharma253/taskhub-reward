@@ -153,7 +153,7 @@ export function AdminTaskManager() {
         <Field label="Description"><textarea value={description} onChange={event => setDescription(event.target.value)} maxLength={2000} rows={4} className={field} /></Field>
         <Field label="Category"><input value={category} onChange={event => setCategory(event.target.value)} maxLength={80} className={field} /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Demo reward (₹)"><input type="number" min="0" max="100000" step="0.01" value={reward} onChange={event => setReward(event.target.value)} className={field} /></Field>
+          <Field label="Reward (₹)"><input type="number" min="0" max="100000" step="0.01" value={reward} onChange={event => setReward(event.target.value)} className={field} /></Field>
           <Field label="Estimated minutes"><input type="number" min="1" max="1440" value={minutes} onChange={event => setMinutes(event.target.value)} className={field} /></Field>
         </div>
         <button disabled={busy} className="w-full rounded-xl bg-violet-500 px-4 py-3 text-sm font-medium disabled:opacity-50"><Plus size={16} className="mr-2 inline" />Create draft</button>
@@ -174,7 +174,7 @@ export function AdminTaskManager() {
             <Field label="Description"><textarea rows={3} maxLength={2000} value={editing.description} onChange={event => setEditing({ ...editing, description: event.target.value })} className={field} /></Field>
             <Field label="Category"><input maxLength={80} value={editing.category} onChange={event => setEditing({ ...editing, category: event.target.value })} className={field} /></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Demo reward (₹)"><input type="number" min="0" max="100000" step="0.01" value={editing.reward_amount} onChange={event => setEditing({ ...editing, reward_amount: Number(event.target.value) })} className={field} /></Field>
+              <Field label="Reward (₹)"><input type="number" min="0" max="100000" step="0.01" value={editing.reward_amount} onChange={event => setEditing({ ...editing, reward_amount: Number(event.target.value) })} className={field} /></Field>
               <Field label="Minutes"><input type="number" min="1" max="1440" value={editing.estimated_minutes} onChange={event => setEditing({ ...editing, estimated_minutes: Number(event.target.value) })} className={field} /></Field>
             </div>
             <button disabled={busy} className="w-full rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-medium disabled:opacity-50"><Check size={15} className="mr-2 inline" />Save task changes</button>
@@ -185,7 +185,7 @@ export function AdminTaskManager() {
           {tasks.map(task => (
             <article key={task.id} className="rounded-xl border border-slate-800 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0"><h3 className="font-medium">{task.title}</h3><p className="mt-1 text-xs text-slate-500">{task.category} · ₹{Number(task.reward_amount).toFixed(2)} demo · {task.estimated_minutes} min</p><p className="mt-2 line-clamp-2 text-xs text-slate-400">{task.description}</p></div>
+                <div className="min-w-0"><h3 className="font-medium">{task.title}</h3><p className="mt-1 text-xs text-slate-500">{task.category} · ₹{Number(task.reward_amount).toFixed(2)} reward · {task.estimated_minutes} min</p><p className="mt-2 line-clamp-2 text-xs text-slate-400">{task.description}</p></div>
                 <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs capitalize text-slate-300">{task.status}</span>
               </div>
               <div className="mt-4 flex flex-wrap gap-2">

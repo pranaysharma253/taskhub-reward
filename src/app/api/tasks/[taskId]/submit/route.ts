@@ -9,7 +9,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ta
 
   const [wallet] = await db`SELECT COALESCE(SUM(amount),0)::float8 AS balance FROM public.reward_ledger WHERE user_id = ${user.id}::uuid`;
   if (Number(wallet?.balance ?? 0) <= 0) {
-    return NextResponse.json({ error: "Tasks are locked while your demo-credit balance is zero." }, { status: 403 });
+    return NextResponse.json({ error: "Tasks are locked while your reward-credit balance is zero." }, { status: 403 });
   }
 
   const { taskId } = await context.params;

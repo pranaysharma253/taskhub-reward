@@ -1,4 +1,4 @@
-// Referral reward rules. Rewards are demo reward credits in the simulated ledger (non-cash).
+// Referral reward rules. Rewards are reward credits in the simulated ledger (non-cash).
 export const REFERRAL_REWARD_RUPEES = 200;
 export const REFERRAL_REWARD_NOTE = "Referral reward: invited member's first task approved; non-cash credit";
 

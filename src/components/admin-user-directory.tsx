@@ -72,11 +72,11 @@ export function AdminUserDirectory() {
         body: JSON.stringify({ requestId: crypto.randomUUID(), amount: grantAmount, note: grantNote })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Unable to grant demo credits");
-      setGrantMessage("Granted ₹" + Number(data.amount).toFixed(2) + " demo credits. New balance: ₹" + Number(data.balance).toFixed(2) + ".");
+      if (!response.ok) throw new Error(data.error || "Unable to grant reward credits");
+      setGrantMessage("Granted ₹" + Number(data.amount).toFixed(2) + " reward credits. New balance: ₹" + Number(data.balance).toFixed(2) + ".");
       await openUser(selected.user.id);
     } catch (err) {
-      setGrantMessage(err instanceof Error ? err.message : "Unable to grant demo credits");
+      setGrantMessage(err instanceof Error ? err.message : "Unable to grant reward credits");
     } finally { setGrantBusy(false); }
   }
 
@@ -155,7 +155,7 @@ export function AdminUserDirectory() {
             <form onSubmit={event => { event.preventDefault(); void grantDemoCredits(); }} className="mt-4 grid gap-3 sm:grid-cols-[140px_1fr_auto]">
               <label className="text-xs text-slate-400">Amount (₹)<input required type="number" min="0.01" max="5000" step="0.01" value={grantAmount} onChange={event => setGrantAmount(event.target.value)} className="ui-input mt-1"/></label>
               <label className="text-xs text-slate-400">Reason<input required minLength={3} maxLength={160} value={grantNote} onChange={event => setGrantNote(event.target.value)} className="ui-input mt-1"/></label>
-              <button type="submit" disabled={grantBusy} className="ui-button ui-button-primary self-end">{grantBusy ? "Granting…" : "Grant demo credits"}</button>
+              <button type="submit" disabled={grantBusy} className="ui-button ui-button-primary self-end">{grantBusy ? "Granting…" : "Grant reward credits"}</button>
             </form>
             {grantMessage && <p role="status" aria-live="polite" className="mt-3 text-xs text-violet-200">{grantMessage}</p>}
           </div>
@@ -173,7 +173,7 @@ export function AdminUserDirectory() {
             {selected.submissions.map(item => (
               <article key={item.id} className="rounded-xl border border-slate-800 p-3">
                 <div className="flex flex-wrap justify-between gap-2"><p className="text-sm text-slate-200">{item.task_title}</p><span className="text-xs capitalize text-slate-400">{item.status}</span></div>
-                <p className={muted + " mt-1"}>Submitted {new Date(item.submitted_at).toLocaleString()} · Demo reward ₹{Number(item.demo_reward).toFixed(2)}</p>
+                <p className={muted + " mt-1"}>Submitted {new Date(item.submitted_at).toLocaleString()} · Reward ₹{Number(item.demo_reward).toFixed(2)}</p>
                 {item.review_note && <p className="mt-2 text-xs text-slate-400">Review note: {item.review_note}</p>}
                 {item.evidence_url && <a href={item.evidence_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-violet-300 underline">Open evidence</a>}
               </article>
