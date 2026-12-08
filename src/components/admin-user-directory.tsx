@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ScreenshotThumb } from "@/components/screenshot-thumb";
 
 type AdminUser = {
   id: string;
@@ -16,7 +17,7 @@ type UserDetails = {
   user: AdminUser;
   wallet: { balance: number };
   activity: { submission_count: number; approved_count: number; rejected_count: number; pending_count: number };
-  submissions: Array<{ id: string; status: string; evidence_url: string | null; submitted_at: string; reviewed_at: string | null; review_note: string | null; task_title: string; demo_reward: number }>;
+  submissions: Array<{ id: string; status: string; evidence_url: string | null; has_screenshot: boolean; submitted_at: string; reviewed_at: string | null; review_note: string | null; task_title: string; demo_reward: number }>;
   simulatedLedger: Array<{ id: string; entry_type: string; amount: number; note: string; created_at: string }>;
 };
 
@@ -175,7 +176,7 @@ export function AdminUserDirectory() {
                 <div className="flex flex-wrap justify-between gap-2"><p className="text-sm text-slate-200">{item.task_title}</p><span className="text-xs capitalize text-slate-400">{item.status}</span></div>
                 <p className={muted + " mt-1"}>Submitted {new Date(item.submitted_at).toLocaleString()} · Reward ₹{Number(item.demo_reward).toFixed(2)}</p>
                 {item.review_note && <p className="mt-2 text-xs text-slate-400">Review note: {item.review_note}</p>}
-                {item.evidence_url && <a href={item.evidence_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-violet-300 underline">Open evidence</a>}
+                {item.has_screenshot ? <ScreenshotThumb submissionId={item.id} /> : item.evidence_url && <a href={item.evidence_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-violet-300 underline">Open evidence</a>}
               </article>
             ))}
             {selected.submissions.length === 0 && <p className={muted}>No submissions recorded.</p>}
