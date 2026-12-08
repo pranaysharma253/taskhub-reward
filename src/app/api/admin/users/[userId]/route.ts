@@ -34,7 +34,7 @@ export async function GET(_request: Request, context: { params: Promise<{ userId
     WHERE user_id = ${userId}::uuid
   `;
   const submissions = await db`
-    SELECT s.id, s.status, s.evidence_url, s.submitted_at, s.reviewed_at, s.review_note,
+    SELECT s.id, s.status, s.evidence_url, EXISTS (SELECT 1 FROM public.submission_screenshots ss WHERE ss.submission_id = s.id) AS has_screenshot, s.submitted_at, s.reviewed_at, s.review_note,
       t.title AS task_title, t.reward_amount::float8 AS demo_reward
     FROM public.task_submissions s
     JOIN public.tasks t ON t.id = s.task_id

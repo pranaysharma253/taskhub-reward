@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth/require-user";
-import { isJsonObject, normalizeHttpsEvidenceUrl } from "@/lib/validation/request";
+import { MAX_SCREENSHOT_BYTES, validateScreenshotBytes } from "@/lib/validation/screenshot";
 
 export async function POST(request: NextRequest, context: { params: Promise<{ taskId: string }> }) {
   const user = await requireUser();
@@ -17,23 +17,33 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ta
     return NextResponse.json({ error: "Invalid task ID" }, { status: 400 });
   }
 
-  let body: unknown;
+  if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("multipart/form-data")) {
+    return NextResponse.json({ error: "Please upload a screenshot as proof." }, { status: 415 });
+  }
+  let form: FormData;
   try {
-    body = await request.json();
+    form = await request.formData();
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
-  if (!isJsonObject(body)) return NextResponse.json({ error: "Request body must be a JSON object" }, { status: 400 });
+  const file = form.get("screenshot");
+  if (!(file instanceof File)) return NextResponse.json({ error: "Please upload a screenshot as proof." }, { status: 400 });
+  if (file.size > MAX_SCREENSHOT_BYTES) return NextResponse.json({ error: "Screenshot must be 2 MB or smaller." }, { status: 413 });
 
-  const evidence = normalizeHttpsEvidenceUrl(body.evidenceUrl);
-  if (!evidence.ok) return NextResponse.json({ error: evidence.error }, { status: 400 });
-  const evidenceUrl = evidence.value ?? "";
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const screenshot = validateScreenshotBytes(bytes);
+  if (!screenshot.ok) return NextResponse.json({ error: screenshot.error }, { status: 400 });
 
   const [task] = await db`SELECT id FROM public.tasks WHERE id = ${taskId}::uuid AND status = 'active' LIMIT 1`;
   if (!task) return NextResponse.json({ error: "Task not found or unavailable" }, { status: 404 });
 
   try {
-    const [submission] = await db`INSERT INTO public.task_submissions (task_id, user_id, evidence_url) VALUES (${taskId}::uuid, ${user.id}::uuid, ${evidenceUrl || null}) RETURNING id, status, submitted_at`;
+    // The submission and its screenshot are saved together, or not at all.
+    const submission = await db.begin(async tx => {
+      const [row] = await tx`INSERT INTO public.task_submissions (task_id, user_id) VALUES (${taskId}::uuid, ${user.id}::uuid) RETURNING id, status, submitted_at`;
+      await tx`INSERT INTO public.submission_screenshots (submission_id, content_type, size_bytes, data) VALUES (${row.id}::uuid, ${screenshot.type}, ${screenshot.size}, ${Buffer.from(bytes)})`;
+      return row;
+    });
     return NextResponse.json({ submission }, { status: 201 });
   } catch (error) {
     if (typeof error === "object" && error && "code" in error && error.code === "23505") {
@@ -42,4 +52,3 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ta
     throw error;
   }
 }
-

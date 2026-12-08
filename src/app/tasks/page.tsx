@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Clock, ClipboardList, Loader2, Send, Lock, Wallet, ShieldCheck } from "lucide-react";
+import { ScreenshotPicker } from "@/components/screenshot-picker";
+import { prepareScreenshot } from "@/lib/client/prepare-screenshot";
 
 type Task = { id:string; title:string; description:string; category:string; reward_amount:number; estimated_minutes:number };
 type Access = { locked:boolean; balance:number; tasks:Task[] };
@@ -15,7 +17,7 @@ export default function Tasks() {
   const [error,setError]=useState("");
   const [busy,setBusy]=useState<string|null>(null);
   const [message,setMessage]=useState("");
-  const [evidenceUrls,setEvidenceUrls]=useState<Record<string,string>>({});
+  const [screenshots,setScreenshots]=useState<Record<string,File|null>>({});
 
   async function loadTasks(signal?:AbortSignal) {
     setLoading(true); setError("");
@@ -45,14 +47,17 @@ export default function Tasks() {
 
   async function submit(taskId:string) {
     if(locked||balance<=0){setMessage("Tasks are locked while your reward-credit balance is zero.");return;}
-    const evidenceUrl=(evidenceUrls[taskId]||"").trim();
-    if(evidenceUrl){try{const parsed=new URL(evidenceUrl);if(parsed.protocol!=="https:")throw new Error();}catch{setMessage("Evidence link must be a valid HTTPS URL.");return;}}
+    const screenshot=screenshots[taskId];
+    if(!screenshot){setMessage("Please upload a screenshot as proof.");return;}
     setBusy(taskId);setMessage("");
     try {
-      const response=await fetch(`/api/tasks/${taskId}/submit`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({evidenceUrl})});
+      const form=new FormData();
+      form.append("screenshot",await prepareScreenshot(screenshot));
+      const response=await fetch(`/api/tasks/${taskId}/submit`,{method:"POST",body:form});
       const data=await response.json();
       if(!response.ok) throw new Error(data.error||"Submission failed");
       setMessage(`Task submitted for review. Submission ID: ${data.submission.id}`);
+      setScreenshots(current=>({...current,[taskId]:null}));
     } catch(cause){setMessage(cause instanceof Error?cause.message:"Submission failed");}
     finally{setBusy(null);}
   }
@@ -68,7 +73,7 @@ export default function Tasks() {
       <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-violet-300/20 bg-violet-400/10 text-violet-200"><Lock size={22}/></div>
       <p className="mt-5 text-xs font-semibold uppercase tracking-[.16em] text-violet-300">Tasks locked</p>
       <h2 className="mt-2 text-2xl font-semibold">Add eligible credits to unlock tasks</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Your current reward-credit balance is ₹{balance.toFixed(2)}. Task details, evidence submission and task completion are unavailable until the balance is greater than ₹0.</p>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Your current reward-credit balance is ₹{balance.toFixed(2)}. Task details, screenshot submission and task completion are unavailable until the balance is greater than ₹0.</p>
       <div className="mt-6 flex flex-wrap gap-3"><Link href="/wallet" className="ui-button ui-button-primary"><Wallet size={16}/>View wallet</Link><Link href="/" className="ui-button ui-button-secondary">Back to overview</Link></div>
       <p className="mt-4 text-xs text-slate-500">A real-money top-up option is not available. Do not send money to unlock these tasks.</p>
     </section>}
@@ -76,8 +81,7 @@ export default function Tasks() {
     {!loading&&!error&&!locked&&<div className="mt-8 grid gap-4 md:grid-cols-2">{tasks.map(task=><article key={task.id} className="glass rounded-2xl p-5">
       <div className="flex gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300"><ClipboardList/></div><div className="min-w-0"><h2 className="font-medium">{task.title}</h2><p className="mt-1 text-xs text-slate-500">{task.category} · <Clock size={12} className="inline"/> {task.estimated_minutes} min</p></div></div>
       <p className="mt-4 text-sm text-slate-400">{task.description}</p>
-      <label htmlFor={`evidence-${task.id}`} className="mt-5 block text-xs font-medium text-slate-400">Evidence link <span className="font-normal text-slate-600">(optional, HTTPS only)</span></label>
-      <input id={`evidence-${task.id}`} type="url" inputMode="url" autoComplete="url" placeholder="https://example.com/your-proof" value={evidenceUrls[task.id]||""} onChange={event=>setEvidenceUrls(current=>({...current,[task.id]:event.target.value}))} className="ui-input mt-2"/>
+      <ScreenshotPicker id={`screenshot-${task.id}`} file={screenshots[task.id]||null} onChange={file=>setScreenshots(current=>({...current,[task.id]:file}))} disabled={busy===task.id}/>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4"><div><p className="text-xs text-slate-500">Simulated reward</p><p className="mt-1 font-semibold text-emerald-300">₹{Number(task.reward_amount).toFixed(2)}</p></div><button type="button" disabled={busy===task.id} onClick={()=>void submit(task.id)} className="ui-button ui-button-primary">{busy===task.id?<Loader2 size={14} className="animate-spin"/>:<Send size={14}/>} {busy===task.id?"Submitting…":"Submit task"}</button></div>
     </article>)}</div>}
   </div></main>;

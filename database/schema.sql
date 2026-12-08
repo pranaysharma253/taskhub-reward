@@ -86,3 +86,13 @@ CREATE TABLE IF NOT EXISTS public.demo_credit_grants (
 );
 CREATE INDEX IF NOT EXISTS idx_demo_credit_grants_user_created
   ON public.demo_credit_grants(user_id, created_at DESC);
+
+
+-- Proof screenshots for task submissions (served to administrators only).
+CREATE TABLE IF NOT EXISTS public.submission_screenshots (
+  submission_id uuid PRIMARY KEY REFERENCES public.task_submissions(id) ON DELETE CASCADE,
+  content_type text NOT NULL CHECK (content_type IN ('image/jpeg','image/png','image/webp')),
+  size_bytes integer NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 2097152),
+  data bytea NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
