@@ -13,6 +13,7 @@ type AdminUser = {
   submission_count: number;
   approved_count: number;
 };
+type AdminTask = { id: string; title: string; reward_amount: number; status: string };
 type UserDetails = {
   user: AdminUser;
   wallet: { balance: number };
@@ -35,6 +36,12 @@ export function AdminUserDirectory() {
   const [grantNote, setGrantNote] = useState("QA testing credits");
   const [grantBusy, setGrantBusy] = useState(false);
   const [grantMessage, setGrantMessage] = useState("");
+  const [tasks, setTasks] = useState<AdminTask[]>([]);
+  const [subTaskId, setSubTaskId] = useState("");
+  const [subStatus, setSubStatus] = useState("approved");
+  const [subReason, setSubReason] = useState("");
+  const [subBusy, setSubBusy] = useState(false);
+  const [subMessage, setSubMessage] = useState("");
 
   async function loadUsers(search = query) {
     setLoading(true);
@@ -62,6 +69,37 @@ export function AdminUserDirectory() {
       .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : "Unable to load members"); });
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin/tasks")
+      .then(async response => {
+        const data = await response.json();
+        if (response.ok && !cancelled) setTasks(data.tasks ?? []);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
+
+  async function addSubmission() {
+    if (!selected) return;
+    const taskId = subTaskId || tasks[0]?.id || "";
+    setSubBusy(true);
+    setSubMessage("");
+    try {
+      const response = await fetch("/api/admin/users/" + encodeURIComponent(selected.user.id) + "/submissions", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ taskId, status: subStatus, reason: subReason })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to add submission");
+      setSubMessage("Added a " + data.submission.status + " submission." + (data.reward > 0 ? " ₹" + Number(data.reward).toFixed(2) + " reward credits added." : ""));
+      setSubReason("");
+      await openUser(selected.user.id);
+    } catch (err) {
+      setSubMessage(err instanceof Error ? err.message : "Unable to add submission");
+    } finally { setSubBusy(false); }
+  }
 
   async function grantDemoCredits() {
     if (!selected) return;
@@ -102,7 +140,7 @@ export function AdminUserDirectory() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Member directory</h2>
-          <p className={muted + " mt-1"}>Read-only account and task activity overview.</p>
+          <p className={muted + " mt-1"}>Member activity overview and admin actions.</p>
         </div>
         <span className="text-xs text-slate-400">{users.length} members shown</span>
       </div>
@@ -159,6 +197,17 @@ export function AdminUserDirectory() {
               <button type="submit" disabled={grantBusy} className="ui-button ui-button-primary self-end">{grantBusy ? "Granting…" : "Grant reward credits"}</button>
             </form>
             {grantMessage && <p role="status" aria-live="polite" className="mt-3 text-xs text-violet-200">{grantMessage}</p>}
+          </div>
+          <div className="mt-4 rounded-2xl border border-slate-700 bg-slate-900/40 p-4">
+            <p className="text-sm font-medium text-slate-100">Add submission for this member</p>
+            <p className={muted + " mt-1"}>Creates a submission record labelled “Added by admin” with your reason, and logs it in the audit log. Approved adds the task’s reward credits once.</p>
+            <form onSubmit={event => { event.preventDefault(); void addSubmission(); }} className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="text-xs text-slate-400 sm:col-span-2">Task<select required value={subTaskId || tasks[0]?.id || ""} onChange={event => setSubTaskId(event.target.value)} className="ui-input mt-1">{tasks.map(task => <option key={task.id} value={task.id}>{task.title} · ₹{Number(task.reward_amount).toFixed(2)}</option>)}</select></label>
+              <label className="text-xs text-slate-400">Status<select value={subStatus} onChange={event => setSubStatus(event.target.value)} className="ui-input mt-1"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
+              <label className="text-xs text-slate-400">Reason<input required minLength={3} maxLength={160} value={subReason} onChange={event => setSubReason(event.target.value)} placeholder="Why you are adding this" className="ui-input mt-1"/></label>
+              <button type="submit" disabled={subBusy || tasks.length === 0} className="ui-button ui-button-primary sm:col-span-2">{subBusy ? "Adding…" : "Add submission"}</button>
+            </form>
+            {subMessage && <p role="status" aria-live="polite" className="mt-3 text-xs text-violet-200">{subMessage}</p>}
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
             {[
